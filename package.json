@@ -1,0 +1,16 @@
+{
+  "name": "ai-assistant",
+  "version": "1.0.0",
+  "description": "AI对话与文档撰写助手 - Vercel部署版",
+  "main": "api/chat.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": ["ai", "chat", "openai", "vercel"],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "openai": "^6.33.0"
+  }
+}

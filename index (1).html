@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI助手 - 对话与文档</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #8b5cf6;
+            --bg: #0f0f23;
+            --surface: #1a1a2e;
+            --surface-light: #252542;
+            --text: #e2e8f0;
+            --text-muted: #94a3b8;
+            --border: #334155;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --error: #ef4444;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        
+        .app {
+            display: flex;
+            height: 100vh;
+        }
+        
+        /* 侧边栏 */
+        .sidebar {
+            width: 260px;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            transition: width 0.3s;
+        }
+        
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 20px;
+            font-weight: bold;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .logo-icon {
+            font-size: 28px;
+        }
+        
+        .nav-tabs {
+            display: flex;
+            padding: 10px;
+            gap: 8px;
+        }
+        
+        .nav-tab {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            background: var(--surface-light);
+            color: var(--text-muted);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        
+        .nav-tab:hover {
+            background: var(--border);
+            color: var(--text);
+        }
+        
+        .nav-tab.active {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+        }
+        
+        .sidebar-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+        
+        .section-title {
+            font-size: 12px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            padding: 10px;
+            letter-spacing: 0.5px;
+        }
+        
+        .chat-item, .doc-item {
+            padding: 12px;
+            margin: 4px 0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        .chat-item:hover, .doc-item:hover {
+            background: var(--surface-light);
+        }
+        
+        .chat-item.active, .doc-item.active {
+            background: var(--surface-light);
+            border-left: 3px solid var(--primary);
+        }
+        
+        .new-btn {
+            margin: 10px;
+            padding: 12px;
+            border: 1px dashed var(--border);
+            background: transparent;
+            color: var(--text-muted);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+        
+        .new-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+        
+        .sidebar-footer {
+            padding: 15px;
+            border-top: 1px solid var(--border);
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        
+        .model-select {
+            width: 100%;
+            padding: 8px;
+            background: var(--surface-light);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 6px;
+            font-size: 13px;
+            margin-top: 8px;
+        }
+        
+        /* 主内容区 */
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .header {
+            height: 60px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+        }
+        
+        .header-title {
+            font-size: 16px;
+            font-weight: 500;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .icon-btn {
+            width: 36px;
+            height: 36px;
+            border: none;
+            background: var(--surface-light);
+            color: var(--text);
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        
+        .icon-btn:hover {
+            background: var(--border);
+        }
+        
+        /* 聊天区域 */
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+        
+        .welcome {
+            text-align: center;
+            padding: 60px 20px;
+        }
+        
+        .welcome h1 {
+            font-size: 32px;
+            margin-bottom: 16px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .welcome p {
+            color: var(--text-muted);
+            font-size: 16px;
+            max-width: 500px;
+            margin: 0 auto 30px;
+            line-height: 1.6;
+        }
+        
+        .quick-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .quick-btn {
+            padding: 12px 20px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+        
+        .quick-btn:hover {
+            border-color: var(--primary);
+            background: var(--surface-light);
+        }
+        
+        .message {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .message.user {
+            flex-direction: row-reverse;
+        }
+        
+        .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+        
+        .message.ai .avatar {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+        }
+        
+        .message.user .avatar {
+            background: var(--surface-light);
+        }
+        
+        .message-content {
+            max-width: 70%;
+            padding: 14px 18px;
+            border-radius: 18px;
+            line-height: 1.6;
+            font-size: 15px;
+        }
+        
+        .message.ai .message-content {
+            background: var(--surface);
+            border-bottom-left-radius: 4px;
+        }
+        
+        .message.user .message-content {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-bottom-right-radius: 4px;
+        }
+        
+        .message-content pre {
+            background: #1e1e1e;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 10px 0;
+        }
+        
+        .message-content code {
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 13px;
+        }
+        
+        .message-content p {
+            margin: 8px 0;
+        }
+        
+        .message-content ul, .message-content ol {
+            margin: 8px 0;
+            padding-left: 20px;
+        }
+        
+        .input-area {
+            padding: 20px;
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+        }
+        
+        .input-box {
+            display: flex;
+            gap: 10px;
+            background: var(--surface-light);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 8px;
+        }
+        
+        .input-box:focus-within {
+            border-color: var(--primary);
+        }
+        
+        #messageInput {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text);
+            font-size: 15px;
+            padding: 10px;
+            outline: none;
+            resize: none;
+            min-height: 24px;
+            max-height: 150px;
+            font-family: inherit;
+        }
+        
+        .send-btn {
+            width: 40px;
+            height: 40px;
+            border: none;
+            background: var(--primary);
+            color: white;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        
+        .send-btn:hover {
+            background: var(--primary-dark);
+        }
+        
+        .send-btn:disabled {
+            background: var(--border);
+            cursor: not-allowed;
+        }
+        
+        /* 文档撰写区域 */
+        .doc-container {
+            flex: 1;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .doc-container.active {
+            display: flex;
+        }
+        
+        .doc-workspace {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+        
+        .doc-form {
+            width: 320px;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-label {
+            display: block;
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+        
+        .form-input, .form-select, .form-textarea {
+            width: 100%;
+            padding: 12px;
+            background: var(--surface-light);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            border-color: var(--primary);
+        }
+        
+        .form-textarea {
+            min-height: 80px;
+            resize: vertical;
+            font-family: inherit;
+        }
+        
+        .generate-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border: none;
+            color: white;
+            font-size: 15px;
+            font-weight: 500;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.4);
+        }
+        
+        .generate-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .doc-preview {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            background: var(--bg);
+        }
+        
+        .doc-content {
+            max-width: 800px;
+            margin: 0 auto;
+            background: var(--surface);
+            padding: 40px;
+            border-radius: 12px;
+            min-height: 600px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .doc-content h1, .doc-content h2, .doc-content h3 {
+            margin-top: 0;
+            color: var(--text);
+        }
+        
+        .doc-content p {
+            line-height: 1.8;
+            margin: 16px 0;
+        }
+        
+        .empty-state {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 100px 20px;
+        }
+        
+        .empty-state-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+        
+        .doc-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
+        }
+        
+        .action-btn {
+            padding: 10px 20px;
+            background: var(--surface-light);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .action-btn:hover {
+            border-color: var(--primary);
+        }
+        
+        /* 加载动画 */
+        .typing {
+            display: flex;
+            gap: 4px;
+            padding: 14px 18px;
+            background: var(--surface);
+            border-radius: 18px;
+            border-bottom-left-radius: 4px;
+            width: fit-content;
+        }
+        
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--text-muted);
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+        
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+        
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+        
+        /* 滚动条 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+        
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .sidebar { width: 0; overflow: hidden; }
+            .doc-form { width: 100%; }
+            .doc-workspace { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <!-- 侧边栏 -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <span class="logo-icon">🤖</span>
+                    <span>AI助手</span>
+                </div>
+            </div>
+            
+            <div class="nav-tabs">
+                <button class="nav-tab active" data-tab="chat">
+                    <span>💬</span> 对话
+                </button>
+                <button class="nav-tab" data-tab="doc">
+                    <span>📝</span> 文档
+                </button>
+            </div>
+            
+            <div class="sidebar-content" id="sidebarContent">
+                <div class="section-title">最近对话</div>
+                <div class="chat-list">
+                    <div class="chat-item active">
+                        <span>💭</span> 新对话
+                    </div>
+                </div>
+            </div>
+            
+            <button class="new-btn" id="newChatBtn">
+                <span>+</span> 新建对话
+            </button>
+            
+            <div class="sidebar-footer">
+                <div>当前模型</div>
+                <select class="model-select" id="modelSelect">
+                    <option value="gpt-5.4">GPT-5.4</option>
+                    <option value="gpt-4o">GPT-4o</option>
+                    <option value="gpt-4o-mini">GPT-4o Mini</option>
+                </select>
+            </div>
+        </aside>
+        
+        <!-- 主内容区 -->
+        <main class="main">
+            <!-- 聊天界面 -->
+            <div class="chat-container" id="chatContainer">
+                <div class="header">
+                    <span class="header-title">AI 对话</span>
+                    <div class="header-actions">
+                        <button class="icon-btn" id="clearChatBtn" title="清除对话">
+                            🗑️
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="messages" id="messages">
+                    <div class="welcome">
+                        <h1>👋 你好！</h1>
+                        <p>我是你的AI助手，可以帮助你解答问题、撰写文档、头脑风暴，或者只是聊聊天。</p>
+                        <div class="quick-actions">
+                            <button class="quick-btn" data-prompt="帮我写一份工作总结">📝 写工作总结</button>
+                            <button class="quick-btn" data-prompt="解释量子计算的基本原理">🔬 解释概念</button>
+                            <button class="quick-btn" data-prompt="给我一些周末旅行建议">✈️ 旅行建议</button>
+                            <button class="quick-btn" data-prompt="帮我优化这段代码">💻 代码优化</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="input-area">
+                    <div class="input-box">
+                        <textarea 
+                            id="messageInput" 
+                            placeholder="输入消息，按 Enter 发送，Shift+Enter 换行..."
+                            rows="1"
+                        ></textarea>
+                        <button class="send-btn" id="sendBtn">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 文档撰写界面 -->
+            <div class="doc-container" id="docContainer">
+                <div class="header">
+                    <span class="header-title">📝 文档撰写</span>
+                    <div class="header-actions">
+                        <button class="icon-btn" id="refreshDocBtn" title="刷新">
+                            🔄
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="doc-workspace">
+                    <div class="doc-form">
+                        <div class="form-group">
+                            <label class="form-label">文档主题 *</label>
+                            <input type="text" class="form-input" id="docTopic" placeholder="例如：人工智能在医疗领域的应用">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">文档类型</label>
+                            <select class="form-select" id="docType">
+                                <option value="article">文章</option>
+                                <option value="report">报告</option>
+                                <option value="summary">总结</option>
+                                <option value="email">邮件</option>
+                                <option value="proposal">提案</option>
+                                <option value="speech">演讲稿</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">语气风格</label>
+                            <select class="form-select" id="docTone">
+                                <option value="professional">专业正式</option>
+                                <option value="casual">轻松随意</option>
+                                <option value="academic">学术严谨</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">篇幅长度</label>
+                            <select class="form-select" id="docLength">
+                                <option value="short">短篇（500-800字）</option>
+                                <option value="medium" selected>中篇（1000-1500字）</option>
+                                <option value="long">长篇（2000-3000字）</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">特殊要求</label>
+                            <textarea class="form-textarea" id="docRequirements" placeholder="例如：需要包含具体案例、使用数据支持观点、避免专业术语等..."></textarea>
+                        </div>
+                        
+                        <button class="generate-btn" id="generateBtn">
+                            <span>✨</span> 生成文档
+                        </button>
+                    </div>
+                    
+                    <div class="doc-preview">
+                        <div class="doc-content" id="docContent">
+                            <div class="empty-state">
+                                <div class="empty-state-icon">📝</div>
+                                <h3>开始撰写文档</h3>
+                                <p>在左侧填写主题和参数，点击"生成文档"按钮</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // 状态管理
+        const state = {
+            currentTab: 'chat',
+            messages: [],
+            isGenerating: false,
+            sessionId: Date.now().toString()
+        };
+
+        // DOM元素
+        const elements = {
+            navTabs: document.querySelectorAll('.nav-tab'),
+            chatContainer: document.getElementById('chatContainer'),
+            docContainer: document.getElementById('docContainer'),
+            messages: document.getElementById('messages'),
+            messageInput: document.getElementById('messageInput'),
+            sendBtn: document.getElementById('sendBtn'),
+            newChatBtn: document.getElementById('newChatBtn'),
+            clearChatBtn: document.getElementById('clearChatBtn'),
+            modelSelect: document.getElementById('modelSelect'),
+            generateBtn: document.getElementById('generateBtn'),
+            docContent: document.getElementById('docContent'),
+            docTopic: document.getElementById('docTopic'),
+            docType: document.getElementById('docType'),
+            docTone: document.getElementById('docTone'),
+            docLength: document.getElementById('docLength'),
+            docRequirements: document.getElementById('docRequirements'),
+        };
+
+        // 切换标签
+        elements.navTabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                elements.navTabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                
+                const tabName = tab.dataset.tab;
+                state.currentTab = tabName;
+                
+                if (tabName === 'chat') {
+                    elements.chatContainer.style.display = 'flex';
+                    elements.docContainer.classList.remove('active');
+                } else {
+                    elements.chatContainer.style.display = 'none';
+                    elements.docContainer.classList.add('active');
+                }
+            });
+        });
+
+        // 添加消息到界面
+        function addMessage(content, role = 'ai') {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}`;
+            
+            const avatar = role === 'ai' ? '🤖' : '👤';
+            const renderedContent = role === 'ai' ? marked.parse(content) : content;
+            
+            messageDiv.innerHTML = `
+                <div class="avatar">${avatar}</div>
+                <div class="message-content">${renderedContent}</div>
+            `;
+            
+            elements.messages.appendChild(messageDiv);
+            elements.messages.scrollTop = elements.messages.scrollHeight;
+            
+            // 代码高亮
+            messageDiv.querySelectorAll('pre code').forEach(block => {
+                hljs.highlightElement(block);
+            });
+            
+            return messageDiv;
+        }
+
+        // 显示加载动画
+        function showTyping() {
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'message ai typing-indicator';
+            typingDiv.innerHTML = `
+                <div class="avatar">🤖</div>
+                <div class="typing">
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                </div>
+            `;
+            elements.messages.appendChild(typingDiv);
+            elements.messages.scrollTop = elements.messages.scrollHeight;
+            return typingDiv;
+        }
+
+        // API基础URL - Vercel部署使用相对路径
+        const API_BASE = '';
+
+        // 发送消息
+        async function sendMessage() {
+            const content = elements.messageInput.value.trim();
+            if (!content || state.isGenerating) return;
+
+            // 清空欢迎界面
+            const welcome = elements.messages.querySelector('.welcome');
+            if (welcome) welcome.remove();
+
+            // 添加用户消息
+            addMessage(content, 'user');
+            elements.messageInput.value = '';
+            elements.messageInput.style.height = 'auto';
+
+            // 显示加载动画
+            const typing = showTyping();
+            state.isGenerating = true;
+            elements.sendBtn.disabled = true;
+
+            try {
+                const response = await fetch(`${API_BASE}/api/chat`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        message: content,
+                        sessionId: state.sessionId,
+                        model: elements.modelSelect.value
+                    })
+                });
+
+                const data = await response.json();
+                typing.remove();
+
+                if (data.success) {
+                    addMessage(data.message, 'ai');
+                } else {
+                    addMessage(`❌ 错误：${data.error}`, 'ai');
+                }
+            } catch (error) {
+                typing.remove();
+                addMessage(`❌ 网络错误：${error.message}`, 'ai');
+            } finally {
+                state.isGenerating = false;
+                elements.sendBtn.disabled = false;
+            }
+        }
+
+        // 生成文档
+        async function generateDocument() {
+            const topic = elements.docTopic.value.trim();
+            if (!topic) {
+                alert('请输入文档主题');
+                return;
+            }
+
+            state.isGenerating = true;
+            elements.generateBtn.disabled = true;
+            elements.generateBtn.innerHTML = '<span>⏳</span> 生成中...';
+
+            elements.docContent.innerHTML = `
+                <div class="empty-state">
+                    <div class="typing">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+                    <p>正在撰写文档，请稍候...</p>
+                </div>
+            `;
+
+            try {
+                const response = await fetch(`${API_BASE}/api/document`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        topic: topic,
+                        type: elements.docType.value,
+                        tone: elements.docTone.value,
+                        length: elements.docLength.value,
+                        requirements: elements.docRequirements.value,
+                        model: elements.modelSelect.value
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    elements.docContent.innerHTML = `
+                        <h1>${topic}</h1>
+                        <div class="doc-body">${marked.parse(data.document.content)}</div>
+                        <div class="doc-actions">
+                            <button class="action-btn" onclick="copyDocument()">
+                                📋 复制全文
+                            </button>
+                            <button class="action-btn" onclick="downloadDocument('${topic}')">
+                                💾 下载文档
+                            </button>
+                        </div>
+                    `;
+                    
+                    // 代码高亮
+                    elements.docContent.querySelectorAll('pre code').forEach(block => {
+                        hljs.highlightElement(block);
+                    });
+                } else {
+                    elements.docContent.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-state-icon">❌</div>
+                            <h3>生成失败</h3>
+                            <p>${data.error}</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                elements.docContent.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">❌</div>
+                        <h3>网络错误</h3>
+                        <p>${error.message}</p>
+                    </div>
+                `;
+            } finally {
+                state.isGenerating = false;
+                elements.generateBtn.disabled = false;
+                elements.generateBtn.innerHTML = '<span>✨</span> 生成文档';
+            }
+        }
+
+        // 复制文档
+        window.copyDocument = function() {
+            const content = document.querySelector('.doc-body').innerText;
+            navigator.clipboard.writeText(content).then(() => {
+                alert('已复制到剪贴板');
+            });
+        };
+
+        // 下载文档
+        window.downloadDocument = function(title) {
+            const content = document.querySelector('.doc-body').innerText;
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${title}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+        };
+
+        // 事件监听
+        elements.sendBtn.addEventListener('click', sendMessage);
+        
+        elements.messageInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        elements.messageInput.addEventListener('input', () => {
+            elements.messageInput.style.height = 'auto';
+            elements.messageInput.style.height = elements.messageInput.scrollHeight + 'px';
+        });
+
+        elements.generateBtn.addEventListener('click', generateDocument);
+
+        elements.newChatBtn.addEventListener('click', () => {
+            state.sessionId = Date.now().toString();
+            state.messages = [];
+            elements.messages.innerHTML = `
+                <div class="welcome">
+                    <h1>👋 新对话</h1>
+                    <p>有什么我可以帮你的吗？</p>
+                    <div class="quick-actions">
+                        <button class="quick-btn" data-prompt="帮我写一份工作总结">📝 写工作总结</button>
+                        <button class="quick-btn" data-prompt="解释量子计算的基本原理">🔬 解释概念</button>
+                        <button class="quick-btn" data-prompt="给我一些周末旅行建议">✈️ 旅行建议</button>
+                        <button class="quick-btn" data-prompt="帮我优化这段代码">💻 代码优化</button>
+                    </div>
+                </div>
+            `;
+            bindQuickActions();
+        });
+
+        elements.clearChatBtn.addEventListener('click', async () => {
+            if (confirm('确定要清除当前对话吗？')) {
+                try {
+                    await fetch(`${API_BASE}/api/chat-clear`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ sessionId: state.sessionId })
+                    });
+                } catch (e) {
+                    console.log('清除对话历史失败:', e);
+                }
+                elements.messages.innerHTML = '';
+                state.messages = [];
+            }
+        });
+
+        // 检查API健康状态
+        async function checkHealth() {
+            try {
+                const response = await fetch(`${API_BASE}/api/health`);
+                const data = await response.json();
+                console.log('✅ API状态:', data);
+                return true;
+            } catch (e) {
+                console.error('❌ API连接失败:', e);
+                return false;
+            }
+        }
+
+        // 页面加载时检查健康状态
+        checkHealth();
+
+        // 快捷按钮
+        function bindQuickActions() {
+            document.querySelectorAll('.quick-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    elements.messageInput.value = btn.dataset.prompt;
+                    sendMessage();
+                });
+            });
+        }
+        bindQuickActions();
+    </script>
+</body>
+</html>
